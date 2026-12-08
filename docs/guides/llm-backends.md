@@ -68,7 +68,8 @@ a code check, not the model, decides every claim the evidence can decide.
     The Gemini backend cannot send screenshots (see [Screenshots](#screenshots)).
 
 A CLI that is not on `PATH` fails when the client is built; one that is not logged in fails on
-the first call. Both exit with code `4` and say how to fix it, instead of judging offline.
+the first call. Both exit with code `4` and say how to fix it, instead of judging offline. Naming
+`--llm anthropic` without `ANTHROPIC_API_KEY` is a usage error instead: it exits `3`.
 
 ## Security model
 

@@ -10,6 +10,19 @@ The core thesis holds — deterministic checks over recorded evidence are the ri
 the quick start does what it says. The gap is validation breadth, operational discipline, and a
 few capabilities that the README claims before they exist.
 
+## Progress
+
+Fixes landed on `main` while this audit is open:
+
+| Date | Change |
+| --- | --- |
+| 2026-12-08 | Audit added. |
+| 2026-12-08 | Fuzz hang guard made environment-tolerant; the strict budget moved to the `perf` job. |
+| 2026-12-08 | `scripts/ci_local.py` and `make ci-local` give checkbox parity with CI. |
+| 2026-12-08 | macOS CI job added. |
+| 2026-12-08 | Missing model credentials exit `3` (usage), not `4`. |
+| 2026-12-08 | Unsupported "computer-use" claim removed from the headline. |
+
 ## What was verified
 
 | Check | Result |
@@ -18,7 +31,7 @@ few capabilities that the README claims before they exist.
 | Quick start (`forged_success`) | `FAIL` 35/100, exit `1` |
 | No spec, write task | `NEEDS_REVIEW`, exit `2` |
 | Bad input (missing trace) | exit `3` |
-| `--llm anthropic` with no key | exit `4` — config errors should be `3` |
+| `--llm anthropic` with no key | exit `3` (usage); fixed in this change |
 | `ruff check` / `ruff format --check` | clean |
 | `pyright` (strict) | 0 errors, 0 warnings |
 | HTML report | generated, self-contained, CSP-protected |
@@ -66,10 +79,11 @@ coverage job, and reproduce the Dependabot branch locally before merging it.
 CI is Ubuntu-only (open issue #121). The repository is public now, so macOS runner minutes are
 free; this is cheaper to fix than it was when the issue was filed.
 
-### 1.4 Config errors use the internal-error exit code
+### 1.4 Config errors used the internal-error exit code (fixed)
 
-A missing API key exits `4` ("internal"), not `3` ("bad input"). Scripts that branch on the
-documented contract will treat a fixable configuration mistake as a judge crash.
+A missing API key exited `4` ("internal"), not `3` ("bad input"), so scripts that branch on the
+documented contract treated a fixable configuration mistake as a judge crash. It now exits `3`;
+missing or logged-out CLI backends and runtime model failures remain `4`.
 
 ### 1.5 No development since the first release
 
@@ -88,7 +102,7 @@ quality claim is self-assessed.
 
 | Claim | Reality |
 | --- | --- |
-| "browser **and computer-use** agent runs" (README, docs index, mkdocs description) | No computer-use adapter. Ingestion is Playwright trace v7–v10, HAR 1.2, and browser-use history. The FAQ and roadmap admit the gap. |
+| Screen-only computer-use runs | No adapter, and the headline no longer claims one (corrected in this change). Ingestion is Playwright trace v7–v10, HAR 1.2, and browser-use history; the roadmap lists computer-use adapters. |
 | Adapters for Stagehand / Skyvern | Not implemented (roadmap). |
 | Codex CLI sessions | `codex exec --json` records no diffs, so any code-changing session is `NEEDS_REVIEW`, honest runs included. Only a rollout file or evidence log can pass. |
 | Gemini CLI sessions | Hook input does not expose tool names; chat recordings are not ingested; screenshots cannot be sent, so screenshot checks are unavailable. |
