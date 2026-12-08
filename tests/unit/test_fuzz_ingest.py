@@ -35,7 +35,11 @@ TRACES = sorted(RUNS.glob("*/trace.zip"))
 HARS = sorted(RUNS.glob("*/run.har"))
 HISTORY = FIXTURES / "browser_use" / "history.json"
 CASES_PER_KIND = {"trace": 90, "har": 70, "history": 40}
-CASE_BUDGET_S = 5.0
+# A hang guard, not a benchmark: it runs with coverage tracing, where a slow shared runner can
+# turn a 10 ms case into seconds. The strict budget is asserted in the `perf` job, which runs
+# without coverage (see test_fuzz_cases_stay_within_the_perf_budget).
+CASE_BUDGET_S = 30.0
+PERF_BUDGET_S = 5.0
 
 Mutator = Callable[[random.Random, bytes], bytes]
 
@@ -180,7 +184,7 @@ def exercise(run: Run) -> None:
     assert redacted.run_id == run.run_id
 
 
-def check(load: Callable[[], Run]) -> str:
+def check(load: Callable[[], Run], budget: float = CASE_BUDGET_S) -> str:
     start = time.process_time()
     try:
         run = load()
@@ -189,7 +193,7 @@ def check(load: Callable[[], Run]) -> str:
     else:
         exercise(run)
         outcome = "loaded"
-    assert time.process_time() - start < CASE_BUDGET_S
+    assert time.process_time() - start < budget
     return outcome
 
 
@@ -197,36 +201,69 @@ def cases(kind: str) -> list[int]:
     return list(range(CASES_PER_KIND[kind]))
 
 
-@pytest.mark.parametrize("seed", cases("trace"))
-def test_mutated_traces_fail_cleanly(seed: int, tmp_path: Path) -> None:
+def trace_loaders(seed: int, tmp_path: Path) -> list[Callable[[], Run]]:
     rng = random.Random(f"trace-{seed}")
     source = rng.choice(TRACES)
     path = tmp_path / "trace.zip"
     path.write_bytes(mutate_zip(rng, source.read_bytes()))
     har = source.parent / "run.har"
+    return [
+        lambda: load_playwright_trace(path, max_body_chars=rng.choice([0, 50, 20_000])),
+        lambda: load_run(trace=path, har=har, allow_mismatch=rng.random() < 0.5),
+    ]
 
-    check(lambda: load_playwright_trace(path, max_body_chars=rng.choice([0, 50, 20_000])))
-    check(lambda: load_run(trace=path, har=har, allow_mismatch=rng.random() < 0.5))
 
-
-@pytest.mark.parametrize("seed", cases("har"))
-def test_mutated_hars_fail_cleanly(seed: int, tmp_path: Path) -> None:
+def har_loaders(seed: int, tmp_path: Path) -> list[Callable[[], Run]]:
     rng = random.Random(f"har-{seed}")
     source = rng.choice(HARS)
     path = tmp_path / "run.har"
     path.write_bytes(rng.choice(JSON_MUTATORS)(rng, source.read_bytes()))
+    return [
+        lambda: load_har(path, max_body_chars=rng.choice([0, 50, 20_000])),
+        lambda: load_run(trace=source.parent / "trace.zip", har=path),
+    ]
 
-    check(lambda: load_har(path, max_body_chars=rng.choice([0, 50, 20_000])))
-    check(lambda: load_run(trace=source.parent / "trace.zip", har=path))
+
+def history_loaders(seed: int, tmp_path: Path) -> list[Callable[[], Run]]:
+    rng = random.Random(f"history-{seed}")
+    path = tmp_path / "history.json"
+    path.write_bytes(rng.choice(JSON_MUTATORS)(rng, HISTORY.read_bytes()))
+    return [lambda: load_browser_use_history(path)]
+
+
+LOADERS: dict[str, Callable[[int, Path], list[Callable[[], Run]]]] = {
+    "trace": trace_loaders,
+    "har": har_loaders,
+    "history": history_loaders,
+}
+
+
+@pytest.mark.parametrize("seed", cases("trace"))
+def test_mutated_traces_fail_cleanly(seed: int, tmp_path: Path) -> None:
+    for load in trace_loaders(seed, tmp_path):
+        check(load)
+
+
+@pytest.mark.parametrize("seed", cases("har"))
+def test_mutated_hars_fail_cleanly(seed: int, tmp_path: Path) -> None:
+    for load in har_loaders(seed, tmp_path):
+        check(load)
 
 
 @pytest.mark.parametrize("seed", cases("history"))
 def test_mutated_histories_fail_cleanly(seed: int, tmp_path: Path) -> None:
-    rng = random.Random(f"history-{seed}")
-    path = tmp_path / "history.json"
-    path.write_bytes(rng.choice(JSON_MUTATORS)(rng, HISTORY.read_bytes()))
+    for load in history_loaders(seed, tmp_path):
+        check(load)
 
-    check(lambda: load_browser_use_history(path))
+
+@pytest.mark.perf
+@pytest.mark.parametrize(
+    ("kind", "seed"), [(kind, seed) for kind in LOADERS for seed in cases(kind)]
+)
+def test_fuzz_cases_stay_within_the_perf_budget(kind: str, seed: int, tmp_path: Path) -> None:
+    """The strict budget runs without coverage tracing, where a real regression is visible."""
+    for load in LOADERS[kind](seed, tmp_path):
+        check(load, budget=PERF_BUDGET_S)
 
 
 @pytest.mark.perf
