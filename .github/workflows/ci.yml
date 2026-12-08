@@ -45,6 +45,26 @@ jobs:
           path: coverage.xml
           if-no-files-found: ignore
 
+  macos:
+    name: lint, types, unit (macOS, py3.13)
+    runs-on: macos-latest
+    env:
+      UV_PYTHON: "3.13"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pyright
+      # The perf budgets are wall-clock sensitive; the unit run keeps the hang guard.
+      - run: uv run pytest tests/unit -m "not live and not perf"
+
   e2e:
     name: e2e (playwright)
     runs-on: ubuntu-latest
