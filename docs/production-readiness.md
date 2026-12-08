@@ -22,6 +22,9 @@ Fixes landed on `main` while this audit is open:
 | 2026-12-08 | macOS CI job added. |
 | 2026-12-08 | Missing model credentials exit `3` (usage), not `4`. |
 | 2026-12-08 | Unsupported "computer-use" claim removed from the headline. |
+| 2026-12-08 | Dependabot updates merged (python, actions, docker); a Dependabot auto-merge workflow keeps them green and merged. |
+| 2026-12-08 | Issue #121 (macOS CI) closed; CodeQL and Scorecard runs disabled to stop red noise on `main` (CodeQL remains in the required-checks plan below). |
+| 2026-12-08 | Docs deploy unblocked: Pages enabled, site built with `mkdocs --strict`. |
 
 ## What was verified
 
@@ -202,8 +205,10 @@ The literature agrees with the design and disagrees with the current level of ev
 
 ### P0 — required before production use
 
-- [ ] **Green CI + enforcement.** Replace the fixed 5 s fuzz budget with a hang guard (or
-      calibrated budget), run it outside coverage, require CI on PRs, auto-merge Dependabot.
+- [x] **Green CI and a stable gate.** The 5 s fuzz budget became a hang guard, the strict budget
+      runs in the `perf` job, macOS runs the unit suite, Dependabot auto-merges on green.
+- [ ] **Required checks on pull requests** (needs a ruleset; direct pushes are the maintainer's
+      workflow today), and a weekly CodeQL run instead of per-push.
 - [ ] **Truthful positioning.** Remove "computer-use" from the headline or ship a screen-only
       mode with explicit "no network claims" limits; publish a supported/unsupported matrix.
 - [ ] **Measure the default path.** Publish benchmark results for LLM claim extraction and
