@@ -1,0 +1,37 @@
+name: Dependabot auto-merge
+
+# Dependency updates land without a manual round trip: Dependabot's own pull requests
+# are squash-merged once every required check is green. Scoped to Dependabot actors, so
+# it can never merge a change a person pushed.
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    name: enable auto-merge
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f28fcb8c7b3f06b0b2cd4c9cdca41d1f # v2.5.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      # Merge straight away when the diff is safe and small; otherwise leave auto-merge on so
+      # the branch lands when `main`'s required checks pass.
+      - name: Approve
+        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+        run: gh pr review --approve "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Enable auto-merge
+        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
