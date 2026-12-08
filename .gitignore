@@ -12,6 +12,7 @@ htmlcov/
 .env.*
 !.env.example
 .evidence-judge/
+.ci/
 out/
 *.log
 .DS_Store

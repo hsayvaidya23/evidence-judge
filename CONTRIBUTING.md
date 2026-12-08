@@ -17,6 +17,11 @@ make ci               # ruff, format check, pyright strict, unit tests
 make e2e              # end-to-end tests against a real browser
 ```
 
+`make ci-local` runs the same gates as `.github/workflows/ci.yml` on this machine and prints a
+checkbox summary, for when you do not want to wait for GitHub Actions. `make ci-fast` skips the
+unit suite, `make ci-full` adds the wheel and docs builds, and
+`python scripts/ci_local.py --e2e` adds the Playwright suite. Logs land in `.ci/logs/`.
+
 LLM-backed checks need `ANTHROPIC_API_KEY` (copy `.env.example` to `.env`). Everything else,
 including the whole unit suite, runs offline. Tests marked `live` call a real API and are skipped
 unless you run `uv run pytest -m live`.

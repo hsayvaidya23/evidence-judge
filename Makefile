@@ -1,7 +1,7 @@
 UV ?= uv
 
 .DEFAULT_GOAL := help
-.PHONY: help install lint fmt typecheck test e2e fixtures schema svgs media bench bench-sessions ci
+.PHONY: help install lint fmt typecheck test e2e fixtures schema svgs media bench bench-sessions ci ci-local ci-fast ci-full
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
@@ -49,3 +49,12 @@ bench-sessions: ## Re-run the session forgery benchmark into bench/results/
 		--out bench/results/sessions.json --markdown bench/results/sessions.md
 
 ci: lint typecheck test ## Everything CI runs except e2e
+
+ci-local: ## Run the GitHub CI gates locally with a checkbox summary
+	$(UV) run python scripts/ci_local.py
+
+ci-fast: ## Lint, types and the demo verdicts (no unit suite)
+	$(UV) run python scripts/ci_local.py --fast
+
+ci-full: ## Local CI plus package and docs builds
+	$(UV) run python scripts/ci_local.py --full
