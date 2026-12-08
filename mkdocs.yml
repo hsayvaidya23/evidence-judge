@@ -187,6 +187,7 @@ nav:
   - More:
       - Security: security.md
       - Security history: security-history.md
+      - Production readiness: production-readiness.md
       - FAQ: faq.md
       - Changelog: changelog.md
       - Contributing: contributing.md

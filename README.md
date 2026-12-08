@@ -446,6 +446,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY
 - Cross-family meta-judge on suspicious passes, judge noise meter
 - Adapters for Stagehand, Skyvern and OpenAI / Anthropic computer use
 
+What is missing before it can gate production deployments, with the evidence behind each gap, is
+tracked in the [production-readiness audit](docs/production-readiness.md).
+
 ## 📄 License
 
 MIT
