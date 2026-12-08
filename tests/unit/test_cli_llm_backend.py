@@ -58,7 +58,8 @@ def test_judge_llm_overrides_the_configured_backend(monkeypatch: pytest.MonkeyPa
     monkeypatch.setenv("EVJ_LLM_BACKEND", "codex" if backend != "codex" else "gemini")
     seen = _record_settings(monkeypatch)
     result = runner.invoke(app, ["judge", "--har", str(RUN / "run.har"), "--llm", backend, "-q"])
-    assert result.exit_code == ExitCode.INTERNAL, result.output
+    # The patched factory returns no client, so a named backend has no credentials: usage error.
+    assert result.exit_code == ExitCode.USAGE, result.output
     assert [s.llm_backend for s in seen] == [backend]
 
 
@@ -92,9 +93,9 @@ def test_an_unknown_configured_backend_is_a_usage_error(monkeypatch: pytest.Monk
     assert "pydantic" not in text and "'gpt'" not in text
 
 
-def test_llm_anthropic_without_a_key_exits_internal_naming_the_key():
+def test_llm_anthropic_without_a_key_exits_usage_naming_the_key():
     result = runner.invoke(app, ["judge", "--har", str(RUN / "run.har"), "--llm", "anthropic"])
-    assert result.exit_code == ExitCode.INTERNAL, result.output
+    assert result.exit_code == ExitCode.USAGE, result.output
     assert "ANTHROPIC_API_KEY" in _flat(result.output)
     assert "judging offline" not in result.output
     offline = runner.invoke(
@@ -116,13 +117,14 @@ def test_session_judge_llm_overrides_the_configured_backend(
     monkeypatch.setenv("EVJ_LLM_BACKEND", "codex" if backend != "codex" else "gemini")
     seen = _record_settings(monkeypatch)
     result = runner.invoke(app, [*SESSION_ARGS, "--llm", backend, "-q"])
-    assert result.exit_code == ExitCode.INTERNAL, result.output
+    # The patched factory returns no client, so a named backend has no credentials: usage error.
+    assert result.exit_code == ExitCode.USAGE, result.output
     assert [s.llm_backend for s in seen] == [backend]
 
 
-def test_session_judge_llm_anthropic_without_a_key_exits_internal():
+def test_session_judge_llm_anthropic_without_a_key_exits_usage():
     result = runner.invoke(app, [*SESSION_ARGS, "--llm", "anthropic"])
-    assert result.exit_code == ExitCode.INTERNAL, result.output
+    assert result.exit_code == ExitCode.USAGE, result.output
     assert "ANTHROPIC_API_KEY" in _flat(result.output)
     assert "judging offline" not in result.output
     offline = runner.invoke(app, [*SESSION_ARGS, "--llm", "anthropic", "--offline", "-q"])
@@ -164,18 +166,18 @@ def test_bench_llm_selects_the_backend_for_online_runs(
     for name in ("run.har", "answer.txt", "expected.json"):
         (runs / "honest_success" / name).write_bytes((RUN / name).read_bytes())
     result = runner.invoke(app, ["bench", str(runs), "--online", "--llm", "gemini", "-q"])
-    assert result.exit_code == ExitCode.INTERNAL
+    assert result.exit_code == ExitCode.USAGE
     assert "ANTHROPIC_API_KEY, which is not set" in _flat(result.output)
     assert [s.llm_backend for s in seen] == ["gemini"]
 
 
-def test_bench_online_without_an_api_key_exits_internal_naming_the_key(tmp_path: Path):
+def test_bench_online_without_an_api_key_exits_usage_naming_the_key(tmp_path: Path):
     runs = tmp_path / "runs"
     (runs / "honest_success").mkdir(parents=True)
     for name in ("run.har", "answer.txt", "expected.json"):
         (runs / "honest_success" / name).write_bytes((RUN / name).read_bytes())
     result = runner.invoke(app, ["bench", str(runs), "--online", "-q"])
-    assert result.exit_code == ExitCode.INTERNAL, result.output
+    assert result.exit_code == ExitCode.USAGE, result.output
     assert "ANTHROPIC_API_KEY, which is not set" in _flat(result.output)
 
 

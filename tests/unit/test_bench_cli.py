@@ -53,9 +53,9 @@ def test_quiet_prints_nothing() -> None:
     assert result.output == ""
 
 
-def test_baseline_without_an_llm_exits_internal() -> None:
+def test_baseline_without_an_llm_exits_usage() -> None:
     result = runner.invoke(app, ["bench", str(RUNS), "--with-llm-baseline", "-q"])
-    assert result.exit_code == ExitCode.INTERNAL
+    assert result.exit_code == ExitCode.USAGE
     assert "ANTHROPIC_API_KEY" in result.output
 
 

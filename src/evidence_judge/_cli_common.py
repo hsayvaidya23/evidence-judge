@@ -151,13 +151,13 @@ def check_exporters(otel: bool, langfuse_trace_id: str | None) -> None:
 
 def chosen_llm(settings: Settings, choice: LLMChoice | None, *, offline: bool) -> LLMClient | None:
     """The LLM to judge with, None offline. A backend named with ``--llm`` that has no
-    credentials is an internal error (exit 4), not a quiet offline run."""
+    credentials is a usage error (exit 3), not a quiet offline run and not a judge crash."""
     llm = None if offline else build_llm(settings)
     if llm is None and not offline and choice is not None:
         raise CliError(
             f"--llm {choice.value} needs ANTHROPIC_API_KEY, which is not set "
             "(set it, or pass --offline to judge without a model)",
-            ExitCode.INTERNAL,
+            ExitCode.USAGE,
         )
     return llm
 

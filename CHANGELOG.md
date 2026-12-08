@@ -8,6 +8,13 @@ the names exported from `evidence_judge`) is defined under
 
 ## [Unreleased]
 
+### Changed
+
+- Naming a model backend with no credentials is now a usage error (exit `3`) instead of an
+  internal error (exit `4`): `--llm anthropic` without `ANTHROPIC_API_KEY`, and `bench --online`
+  or `--with-llm-baseline` with no LLM configured. A model that rejects its credentials at run
+  time, or a CLI backend that is missing or logged out, still exits `4`.
+
 ## [0.1.1] - 2026-10-21
 
 ### Fixed

@@ -171,6 +171,9 @@ def _run_judge(judge: engine.Judge, run: Run, options: engine.JudgeOptions) -> R
     try:
         return asyncio.run(judge.judge(run, options))
     except LLMConfigError as e:
+        # A client that was built and then rejected its credentials is an internal error: an
+        # authenticated run was asked for and failed. Only `--llm anthropic` with no key (a
+        # missing input, caught before the judge runs) is a usage error.
         raise CliError(f"{e} (use --offline to judge without a model)", ExitCode.INTERNAL) from e
     except LLMError as e:
         raise CliError(f"LLM error: {e}", ExitCode.INTERNAL) from e
@@ -493,13 +496,15 @@ def _bench_llm(settings: Settings, calls: int) -> LLMClient | None:
         return None
     try:
         llm = factory.build_llm(settings, budget=Budget(settings.max_cost_usd * calls))
+    except LLMConfigError as e:
+        raise CliError(f"could not initialise the LLM client: {e}", ExitCode.USAGE) from e
     except LLMError as e:
         raise CliError(f"could not initialise the LLM client: {e}", ExitCode.INTERNAL) from e
     if llm is None:
         raise CliError(
             "--with-llm-baseline and --online need an LLM: the anthropic backend needs "
             "ANTHROPIC_API_KEY, which is not set (set it, or pass --llm for a CLI backend)",
-            ExitCode.INTERNAL,
+            ExitCode.USAGE,
         )
     return llm
 
