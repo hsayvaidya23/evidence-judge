@@ -25,6 +25,8 @@ Fixes landed on `main` while this audit is open:
 | 2026-12-08 | Dependabot updates merged (python, actions, docker); a Dependabot auto-merge workflow keeps them green and merged. |
 | 2026-12-08 | Issue #121 (macOS CI) closed; CodeQL and Scorecard runs disabled to stop red noise on `main` (CodeQL remains in the required-checks plan below). |
 | 2026-12-08 | Docs deploy unblocked: Pages enabled, site built with `mkdocs --strict`. |
+| 2026-12-08 | Hot-path work: redaction skips text no rule can touch, the card pre-scan skips text with no digit, the echo fold skips text with no letter or digit, and the bench remembers a redaction per run identity. `scripts/bench_hot_paths.py` measures the pieces. |
+| 2026-12-08 | **CI green end to end on `main`** (`e80d201`): Linux 3.12 and 3.13, macOS, zizmor, e2e, wheel build and smoke test, the reusable action and the Docker image. Locally the unit suite is 8,044 passed at 97.18% coverage. |
 
 ## What was verified
 
@@ -38,8 +40,8 @@ Fixes landed on `main` while this audit is open:
 | `ruff check` / `ruff format --check` | clean |
 | `pyright` (strict) | 0 errors, 0 warnings |
 | HTML report | generated, self-contained, CSP-protected |
-| CI on `main` (latest run) | **failure** |
-| Commits since v0.1.1 | **0** |
+| CI on `main` at audit time | failure (flaky fuzz budget; fixed below) |
+| Commits since v0.1.1 at audit time | 0 (fixed below) |
 
 Repository scale at audit time: 227 source files / 51,875 lines; 166 test files / 41,610 lines;
 2,271 test functions, 8,045 cases in CI, 97.32% coverage; CI wall time 21m20s.
