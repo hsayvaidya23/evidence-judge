@@ -190,11 +190,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.fast and args.full:
         parser.error("--fast and --full are mutually exclusive")
 
+    # `--frozen` where CI uses `--locked`: an out-of-date lock is a failure, not a silent sync.
     steps: list[Step] = [
         Step("uv sync --locked", [UV, "sync", "--locked"], 900),
         Step("ruff check", [UV, "run", "ruff", "check"], 300),
         Step("ruff format --check", [UV, "run", "ruff", "format", "--check"], 300),
-        Step("pyright", [UV, "run", "pyright"], 900),
+        Step("pyright (strict, every path)", [UV, "run", "pyright"], 900),
     ]
     if not args.fast:
         steps += [

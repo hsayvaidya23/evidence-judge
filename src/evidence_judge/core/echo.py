@@ -289,11 +289,11 @@ class _Folded:
             self._fold_text(text)
             return
         self.text = ""
-        self.starts = []
-        self._from = []
-        self._to = []
-        self.ends = set()
-        self.start_set = frozenset()
+        self.starts: list[int] = []
+        self._from: list[int] = []
+        self._to: list[int] = []
+        self.ends: set[int] = set()
+        self.start_set: frozenset[int] = frozenset()
 
     def _fold_text(self, text: str) -> None:
         self.starts: list[int] = []

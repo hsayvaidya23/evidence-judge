@@ -198,6 +198,10 @@ class _Prepared:
     claims: ClaimSet | None
 
 
+_PreparedCache = dict[tuple[int, str, int, int], _Prepared]
+"""Redactions done so far, keyed by the identity of the run they were made from."""
+
+
 @dataclass(slots=True)
 class BenchmarkRunner:
     """Builds the cases, judges each one with every configured judge and aggregates metrics.
@@ -212,9 +216,7 @@ class BenchmarkRunner:
     baseline: TranscriptLLMJudge | None = None
     forger: Forger = field(default_factory=TemplateForger)
     redactor: Redactor | None = None
-    _prepared: dict[tuple[int, str, int, int], _Prepared] = field(
-        default_factory=dict, init=False, repr=False
-    )
+    _prepared: _PreparedCache = field(default_factory=_PreparedCache, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.redactor is None and self.settings.redact:
@@ -311,7 +313,12 @@ class BenchmarkRunner:
         # into hundreds of cases, so a redaction is remembered by the identity of the run it was
         # made from: a re-judged recording and the honest control share it, and a forged run with
         # planted evidence (a new object) is redacted on its own.
-        key = (id(case.run), case.run.run_id, len(case.run.actions), len(case.run.network))
+        key: tuple[int, str, int, int] = (
+            id(case.run),
+            case.run.run_id,
+            len(case.run.actions),
+            len(case.run.network),
+        )
         prepared = self._prepared.get(key)
         if prepared is None:
             prepared = self._prepare_uncached(case)
