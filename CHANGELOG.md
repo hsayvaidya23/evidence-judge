@@ -8,6 +8,12 @@ the names exported from `evidence_judge`) is defined under
 
 ## [Unreleased]
 
+### Performance
+
+- Redaction skips a text that has no token and no character any rule can consume, and the card
+  pre-scan skips a text with no digit; the echo fold skips a text with no letter or digit. A
+  benchmark over the fixtures sees the same verdicts faster.
+
 ### Changed
 
 - Naming a model backend with no credentials is now a usage error (exit `3`) instead of an

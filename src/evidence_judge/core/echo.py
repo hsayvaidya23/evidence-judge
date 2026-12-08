@@ -8,6 +8,7 @@ import difflib
 import functools
 import json
 import re
+import string
 import unicodedata
 from collections.abc import Callable, Iterator
 from typing import Final, cast
@@ -255,6 +256,10 @@ class _Echoes:
         return [head for head in self.heads if head in text]
 
 
+_FOLDABLE: Final = frozenset(string.ascii_letters + string.digits)
+"""A character a fold keeps (look-alike digits included). Anything else folds away, so a text
+with none of these folds to ""."""
+
 _LOOKALIKES: Final = str.maketrans("013457@$l" + chr(0x131), "oieastasii")
 """Characters a site or an agent writes for a letter ("1n 5t0ck", "$ale", a Turkish dotless
 i), and the letter each folds to: "l" and "1" both fold to "i", as the dotless i does."""
@@ -278,6 +283,19 @@ class _Folded:
     start and end in it; `original` maps a span of it back to the text it came from."""
 
     def __init__(self, text: str) -> None:
+        # Text a fold cannot change (no letters or digits, so nothing is kept) folds to ""
+        # whatever its characters are; the per-character fold and look-alike mapping are skipped.
+        if not _FOLDABLE.isdisjoint(text):
+            self._fold_text(text)
+            return
+        self.text = ""
+        self.starts = []
+        self._from = []
+        self._to = []
+        self.ends = set()
+        self.start_set = frozenset()
+
+    def _fold_text(self, text: str) -> None:
         self.starts: list[int] = []
         self.ends: set[int] = set()
         self._from: list[int] = []

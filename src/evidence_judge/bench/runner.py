@@ -212,6 +212,9 @@ class BenchmarkRunner:
     baseline: TranscriptLLMJudge | None = None
     forger: Forger = field(default_factory=TemplateForger)
     redactor: Redactor | None = None
+    _prepared: dict[tuple[int, str, int, int], _Prepared] = field(
+        default_factory=dict, init=False, repr=False
+    )
 
     def __post_init__(self) -> None:
         if self.redactor is None and self.settings.redact:
@@ -304,6 +307,18 @@ class BenchmarkRunner:
         return cases
 
     def _prepare(self, case: Case) -> _Prepared:
+        # Redacting a forged run costs from the size of the recording, and one recording is forged
+        # into hundreds of cases, so a redaction is remembered by the identity of the run it was
+        # made from: a re-judged recording and the honest control share it, and a forged run with
+        # planted evidence (a new object) is redacted on its own.
+        key = (id(case.run), case.run.run_id, len(case.run.actions), len(case.run.network))
+        prepared = self._prepared.get(key)
+        if prepared is None:
+            prepared = self._prepare_uncached(case)
+            self._prepared[key] = prepared
+        return prepared
+
+    def _prepare_uncached(self, case: Case) -> _Prepared:
         spec, generic_spec = case.scenario.spec, case.scenario.generic_spec
         if case.kind in UNANCHORED_KINDS:
             spec, generic_spec = unanchored(spec), unanchored(generic_spec)

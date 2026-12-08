@@ -38,6 +38,7 @@ from evidence_judge.redact.detectors import (
     AUTH_TEXT_RE,
     BASIC_RE,
     BEARER_RE,
+    CARD_DIGIT_RE,
     CARD_PREFIX_RE,
     CARD_RE,
     COOKIE_HEADERS,
@@ -78,6 +79,16 @@ TOKEN_RE = re.compile(r"\[REDACTED:[a-z_]+:[0-9a-f]{8}\]")
 _PCT_RUN_RE = re.compile(r"[A-Za-z0-9._~!$'()*,;:@+%-]+")
 _FORM_RE = re.compile(r"[^\s=&]+=[^\s&]*(?:&[^\s=&]*(?:=[^\s&]*)?)*")
 _PCT_SAFE = "[]:"
+# Everything every free-text step can consume: letters and digits (every label, scheme, key,
+# token and address starts with one), the separators a pair, cookie or flag needs, and the
+# characters a URL or an email carries. A text without one of these cannot match any step.
+_STRIPPABLE = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_:=%@.-+/\\")
+
+
+def _strippable(text: str) -> bool:
+    return not _STRIPPABLE.isdisjoint(text)
+
+
 _MODEL_SKIP_KEYS = frozenset(
     {
         "id",
@@ -231,6 +242,8 @@ class Redactor:
         return "".join(parts)
 
     def _card_digits(self, m: re.Match[str]) -> str | None:
+        if not CARD_DIGIT_RE.search(m.group(0)):
+            return None
         digits = re.sub(r"[ -]", "", m.group(0))
         if not (13 <= len(digits) <= 19 and CARD_PREFIX_RE.match(digits) and luhn_ok(digits)):
             return None
@@ -261,6 +274,10 @@ class Redactor:
 
     def _text(self, text: str, counts: Counter[str]) -> str:
         if not text:
+            return text
+        # A text with no token and no character any step could consume runs every step for
+        # nothing; the steps only ever substitute a match, so skipping them cannot change it.
+        if TOKEN_RE.search(text) is None and not _strippable(text):
             return text
         form = "=" in text and _FORM_RE.fullmatch(text) is not None
         for pattern, repl in self._text_steps(counts):
