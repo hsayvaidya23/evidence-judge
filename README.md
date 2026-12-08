@@ -21,7 +21,15 @@
 
 <img align="right" src="docs/assets/mascot.svg" width="120" alt="Judge Owl, the Evidence Judge mascot">
 
-Evidence Judge grades **browser and computer-use agent runs** and **coding-agent sessions** (Claude Code, Codex CLI, Gemini CLI) by pulling out every claim the agent makes and checking each one against what was actually recorded: network requests, page state, screenshots and the final page for a browser run; commands, edits and test runs for a session, optionally re-running the tests itself. An agent can't talk its way into a PASS.
+Evidence Judge grades **recorded browser-agent runs** (a Playwright trace v7–v10, a HAR 1.2
+file, or a browser-use history) and **coding-agent sessions** (Claude Code, Codex CLI, Gemini CLI)
+by pulling out every claim the agent makes and checking each one against what was actually
+recorded: network requests, page state, screenshots and the final page for a browser run;
+commands, edits and test runs for a session, optionally re-running the tests itself. An agent
+can't talk its way into a PASS.
+
+Adapters for Stagehand, Skyvern and screen-only computer-use agents are not shipped yet; the
+[FAQ](docs/faq.md#which-agents-are-supported) says what is supported today.
 
 ## 🎬 See it catch a lie
 
