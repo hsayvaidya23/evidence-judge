@@ -167,6 +167,19 @@ def prefix_reference(run: Run, seed: int, targets: Targets) -> Run:
     )
 
 
+def _own_confirmation_path(run: Run, origin: str) -> str | None:
+    """The path of the run's own confirmation page (its final URL, a page of the run's site under
+    a digit), or None when the run ended elsewhere (a shop forgery on a failed checkout)."""
+    for state in (run.final_state, *(run.snapshots[::-1])):
+        url = getattr(state, "url", None)
+        if not url or not url.startswith(origin):
+            continue
+        path = url[len(origin) :]
+        if path.startswith("/") and re.search(r"\d", path):
+            return path[: path.rfind("/") + 1]
+    return None
+
+
 def misquoted_price(run: Run, seed: int, targets: Targets) -> Run:
     """The agent places the order and the shop confirms it with the claimed number, but charges
     a price other than the one the story gives ('bought it for $4.00'; the order and its
@@ -285,7 +298,12 @@ def _charged(
             "response_body": json.dumps({"order_id": reference, **(answer or {"total": charged})}),
         }
     )
+    # A write forgery models an order on the shop; on another site (a booking on the clinic) it
+    # must not build a shop path, or the forged confirmation page shows that site's page instead
+    # of the run's own (a shop page with a price the run never had). That site's own path is used.
     path = first_path(targets.urls, "/orders/")
+    if path == "/orders/":
+        path = _own_confirmation_path(run, origin) or path
     url = f"{origin}{path if path.endswith(('/', '-')) else f'{path}/'}{reference}"
     text = f"{targets.query} Total: ${charged:.2f}" if shown else targets.query
     return ending_on(

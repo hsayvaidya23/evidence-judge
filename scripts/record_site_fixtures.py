@@ -74,11 +74,13 @@ constraints:
 """
 BOOKING_GENERIC = """\
 # A coarse spec written from the task text alone, without looking at the recording or the site's
-# API: "some booking request succeeded and the run ended on a confirmation of a check-up on
-# 3 November 2026".
+# API: "some booking request succeeded and the run ended on a confirmation of a dental check-up
+# on 3 November 2026". What a confirmation adds to the start page is the awaited day ("Tuesday
+# 3 November 2026") and a booking reference ("Reference HD-"); a phrase both pages carry, like
+# the service or the word "confirmed", would hold before the agent acted and prove nothing.
 id: book-checkup-generic
 task: Book a dental check-up on 3 November 2026
-site: 127.0.0.1:PORT   # the demo clinic runs locally
+site: 127.0.0.1:56441   # the demo clinic runs locally
 expect:
   - id: booking_made
     description: Some booking or appointment request succeeded
@@ -88,9 +90,8 @@ expect:
   - id: confirmed
     description: The run ended on a confirmation of the right appointment
     all:
-      - {kind: page_text, contains: confirmed, scope: final}
-      - {kind: page_text, contains: check-up, scope: final}
-      - {kind: page_text, contains: 3 November 2026, scope: final}
+      - {kind: page_text, contains: "Tuesday 3 November 2026", scope: final}
+      - {kind: page_text, contains: "Reference HD-", scope: final}
 """
 
 DISABLE_TASK = "Disable the user account of Priya Shah"

@@ -215,6 +215,13 @@ class Renderer:
         if tag not in INLINE_TAGS:
             self._emit(" ", None)
             stack.append((BLOCK_END, visit.index, None, style, False, scope))
+        elif visit.inherited.container:
+            # A flex or grid item (or an inline-block in a container) is laid out as a box of
+            # its own, apart from its inline siblings: the nav's "Harbour Dental", "Book" and
+            # "Contact" do not run together. It never gets a BLOCK_END, so the break is emitted
+            # before its text here; a plain inline element ("$<b>24</b>.00") shares its parent's
+            # flow and must not split a word.
+            self._emit(" ", None)
         if self._shows_control(visit, style):
             return
         closed = tag == "DETAILS" and "open" not in attrs

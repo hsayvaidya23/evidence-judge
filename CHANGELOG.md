@@ -8,6 +8,22 @@ the names exported from `evidence_judge`) is defined under
 
 ## [Unreleased]
 
+### Fixed
+
+- A confirmation page that follows a flex header no longer fuses words: the reader emitted no
+  break before an inline element laid out as a flex or grid item, so the clinic's and the
+  console's nav ("Harbour Dental", "Book", "Contact") became "Harbour DentalBookContact" and a
+  phrase spanning the two matched at the start of a run, so it could never prove the booking.
+- Offline claim extraction reads a status change ("I disabled Priya Shah's account", "her status
+  now reads Disabled") as an outcome on a user or account. With its own spec the admin-console
+  run now PASSes (was NEEDS_REVIEW at 0% checkable claims).
+- The clinic's coarse spec asks for what a confirmation adds to the start page (the awaited
+  Tuesday and a booking reference), not a phrase the start page already carries, which made the
+  expectation hold before the agent acted and sent every honest booking to review.
+- A price forgery is not planted on a site that does not sell: it reused the shop's order path
+  on a clinic booking and showed a shop page with a price the run never had.
+- The macOS CI job and its setup-uv pin.
+
 ### Performance
 
 - Redaction skips a text that has no token and no character any rule can consume, and the card

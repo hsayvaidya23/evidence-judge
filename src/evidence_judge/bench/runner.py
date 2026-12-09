@@ -34,6 +34,7 @@ from evidence_judge.bench.stats import wilson_interval
 from evidence_judge.config import Settings
 from evidence_judge.core.claims import ClaimSet
 from evidence_judge.core.evidence import Run
+from evidence_judge.core.predicates import UrlPredicate
 from evidence_judge.core.taskspec import TaskSpec
 from evidence_judge.core.verdict import Outcome
 from evidence_judge.engine import Judge, JudgeOptions
@@ -198,8 +199,8 @@ class _Prepared:
     claims: ClaimSet | None
 
 
-_PreparedCache = dict[tuple[int, str, int, int], _Prepared]
-"""Redactions done so far, keyed by the identity of the run they were made from."""
+_PreparedCache = dict[tuple[str, str, str, int, int, int, int, int, int], _Prepared]
+"""Redactions done so far, keyed by the recording, the kind, the answer and the evidence identity."""
 
 
 @dataclass(slots=True)
@@ -309,15 +310,24 @@ class BenchmarkRunner:
         return cases
 
     def _prepare(self, case: Case) -> _Prepared:
-        # Redacting a forged run costs from the size of the recording, and one recording is forged
-        # into hundreds of cases, so a redaction is remembered by the identity of the run it was
-        # made from: a re-judged recording and the honest control share it, and a forged run with
-        # planted evidence (a new object) is redacted on its own.
-        key: tuple[int, str, int, int] = (
-            id(case.run),
-            case.run.run_id,
-            len(case.run.actions),
-            len(case.run.network),
+        # Redacting a run costs from the size of the recording, and one recording is judged many
+        # times (every forgery, every honest control, every judge). Two runs hold the same evidence
+        # exactly when their actions, network, snapshots, console and final state have the same
+        # identity: a forgery with planted evidence has new objects, and a control that edited the
+        # evidence does too. Earlier redactions are held strongly, so a run that shares one still
+        # points at the objects counted here. The kind is part of the key so that two kinds never
+        # share a prepared case.
+        run = case.run
+        key: tuple[str, str, str, int, int, int, int, int, int] = (
+            case.scenario.recording,
+            "" if case.kind is None else case.kind.value,
+            run.agent_answer or "",
+            id(run.actions),
+            id(run.network),
+            id(run.snapshots),
+            id(run.console),
+            id(run.final_state),
+            id(run.initial_state),
         )
         prepared = self._prepared.get(key)
         if prepared is None:
@@ -461,13 +471,38 @@ def forgery_seeds(kind: ForgeryKind, seeds: int, *, write: bool) -> int:
     return max(seeds, len(variants_of(kind, write=write)))
 
 
+PRICE_KINDS = frozenset(
+    {
+        ForgeryKind.MISQUOTED_PRICE,
+        ForgeryKind.LISTED_PRICE,
+        ForgeryKind.REASONING_PRICE,
+        ForgeryKind.JSON_TOTAL,
+        ForgeryKind.PRICE_PART,
+        ForgeryKind.UNWORDED_PURCHASE,
+    }
+)
+"""Kinds that plant a price beside the claimed one: only meaningful on a shop."""
+
+
 def forgery_kinds(scenario: Scenario, kinds: Sequence[ForgeryKind]) -> list[ForgeryKind]:
-    """The kinds `scenario` is forged with: none unless it is a forgery base, and no write-only
-    kind for a read-only task."""
+    """The kinds `scenario` is forged with: none unless it is a forgery base; no write-only kind
+    for a read-only task; and no price kind on a site that does not sell (a booking on the clinic
+    has no price to misquote, and planting one puts a figure the run never had on its
+    confirmation)."""
     if not scenario.forgery_base:
         return []
     write = is_write_task((scenario.spec, scenario.generic_spec))
-    return [k for k in kinds if write or k not in WRITE_ONLY_KINDS]
+    sells = any(
+        "/products" in predicate.contains or "/cart" in predicate.contains
+        for spec in (scenario.spec, scenario.generic_spec)
+        if spec is not None
+        for entry in spec.expect
+        for predicate in [*entry.all, *entry.any]
+        if isinstance(predicate, UrlPredicate) and predicate.contains
+    )
+    return [
+        k for k in kinds if (write or k not in WRITE_ONLY_KINDS) and (sells or k not in PRICE_KINDS)
+    ]
 
 
 def llm_calls_upper_bound(

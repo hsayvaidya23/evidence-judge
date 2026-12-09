@@ -324,6 +324,9 @@ class Computed:
     deep: bool = False
     """An ancestor sets ``perspective``: a 3D transform of its own is one the reader does not
     measure."""
+    container: bool = False
+    """It lays out its children as flex or grid items (its children are boxes of their own,
+    not runs of one inline flow), or it is itself an inline-block."""
     boxes: tuple[Box, ...] = field(default=(), compare=False)
     """It and its positioned ancestors, outermost first."""
     svg: bool = False

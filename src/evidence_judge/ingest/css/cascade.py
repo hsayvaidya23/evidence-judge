@@ -263,6 +263,8 @@ class StyleSheets:
             return computed
         if self.animations and not computed.unsure and self._animated(best, maybe):
             computed = replace(computed, unsure=True)
+        if (display := best.get("display")) is not None and display.value in _CONTAINER_DISPLAY:
+            computed = replace(computed, container=True)
         if (placed := best.get("position")) is not None and placed.value in _POSITIONED:
             box = (element, _z_index(best.get("z-index")), placed.value)
             computed = replace(computed, boxes=(*computed.boxes, box))
@@ -874,3 +876,19 @@ def _key(part: Compound) -> str:
     if part.classes:
         return f".{part.classes[-1]}"
     return part.tag or "*"
+
+
+_CONTAINER_DISPLAY = frozenset(
+    {
+        "flex",
+        "inline-flex",
+        "grid",
+        "inline-grid",
+        "inline-block",
+        "inline-table",
+        "table-cell",
+        "flow-root",
+        "list-item",
+    }
+)
+"""Displays whose children are separate boxes laid out apart from each other."""

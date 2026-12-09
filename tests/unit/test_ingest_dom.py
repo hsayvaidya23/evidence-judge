@@ -190,6 +190,36 @@ def test_inline_elements_do_not_split_words() -> None:
     assert text == "$24.00"
 
 
+def test_flex_items_do_not_run_together() -> None:
+    # The clinic's and the console's nav links are flex items: each is a box of its own, so the
+    # reader must not glue "Harbour Dental", "Book" and "Contact" into one word (the page text
+    # became "Harbour DentalBookContact …", and a phrase spanning the two then matched at the
+    # start of the run and could never prove a confirmation).
+    _, text = render(
+        [
+            "HTML",
+            {},
+            [
+                "BODY",
+                {},
+                [
+                    "HEADER",
+                    {},
+                    [
+                        "A",
+                        {"style": "display: flex; gap: 22px"},
+                        ["A", {}, "Harbour Dental"],
+                        ["A", {}, "Book"],
+                        ["A", {}, "Contact"],
+                    ],
+                ],
+            ],
+        ]
+    )
+
+    assert text == "Harbour Dental Book Contact"
+
+
 def test_open_dialog_is_visible() -> None:
     _, text = render(["HTML", {}, ["BODY", {}, ["DIALOG", {"open": ""}, "Are you sure?"]]])
 

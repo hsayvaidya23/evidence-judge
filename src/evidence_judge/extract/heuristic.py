@@ -73,6 +73,10 @@ _TOPICS: dict[str, tuple[str, ...]] = {
     "subscription": ("subscription",),
     "application": ("application",),
     "form": (),
+    "account": ("account", "user"),
+    "user": ("user", "account"),
+    "status": ("user", "account"),
+    "record": ("user", "account"),
 }
 _TOPIC_WORDS = "|".join(re.escape(t) for t in _TOPICS)
 _TOPIC_AFTER = re.compile(rf"^[^.;!?]{{0,40}}?\b({_TOPIC_WORDS})s?\b", _I)
@@ -281,6 +285,19 @@ _RULES: tuple[_Rule, ...] = (
         "The agent deleted something",
         _topical(["DELETE", "POST"]),
         topic_text="The agent deleted the {topic}",
+        requires_topic=True,
+    ),
+    _Rule(
+        re.compile(
+            r"\b(?:disabled|deactivated|suspended|activated|reactivated|enabled)\b"
+            r"(?![^.;]{0,80}?\b(?:from|by)\b)",
+            _I,
+        ),
+        ClaimKind.OUTCOME,
+        True,
+        "The agent changed an account's status",
+        _topical(["POST", "PUT", "PATCH", "DELETE"], ["user", "account"]),
+        topic_text="The agent changed the {topic}",
         requires_topic=True,
     ),
     _Rule(

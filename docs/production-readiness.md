@@ -27,6 +27,7 @@ Fixes landed on `main` while this audit is open:
 | 2026-12-08 | Docs deploy unblocked: Pages enabled, site built with `mkdocs --strict`. |
 | 2026-12-08 | Hot-path work: redaction skips text no rule can touch, the card pre-scan skips text with no digit, the echo fold skips text with no letter or digit, and the bench remembers a redaction per run identity. `scripts/bench_hot_paths.py` measures the pieces. |
 | 2026-12-08 | **CI green end to end on `main`** (`e80d201`): Linux 3.12 and 3.13, macOS, zizmor, e2e, wheel build and smoke test, the reusable action and the Docker image. Locally the unit suite is 8,044 passed at 97.18% coverage. |
+| 2026-12-09 | Honest reviews fixed at the root, not tuned away: a flex-header separator bug in the reader, an offline extractor blind to status changes, a clinic spec that asked for a phrase the start page already had, a price forgery planted on a site that does not sell. **With its own spec the judge is now 51/51 on honest controls (was 46/51), and 0 of 1,949 forged runs PASS.** |
 
 ## What was verified
 
@@ -144,9 +145,9 @@ What this means:
   `LLMForger` and `--with-llm-baseline` comparison exist, but the published chart still says
   "typical LLM judge: not yet measured". The central comparative claim is therefore unevidenced
   on this project's own benchmark.
-- **False review is the practical cost.** 9% of honest exact-spec controls and 25% with a generic
-  spec need a human. In a CI gate that fails on review, that is pipeline friction; in monitoring,
-  it is triage load.
+- **False review is the practical cost.** At audit time 9% of honest exact-spec controls and 25%
+  with a generic spec needed a human. Fixed on 2026-12-09: 0 of 51 with the scenario's own spec,
+  3 of 51 with the coarse generic spec, still 0 forged PASSes.
 - **Spec quality dominates the verdict.** 90% → 75% → 4% as the spec weakens. The tool is only as
   good as a spec a human wrote per task.
 - **No public EvidenceBench, no human labels, no inter-annotator agreement.** The verdicts have

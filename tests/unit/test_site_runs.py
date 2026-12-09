@@ -15,9 +15,9 @@ from evidence_judge.ingest import load_run
 
 SITES = Path(__file__).parents[1] / "fixtures" / "sites"
 SCENARIOS = sorted(p.name for p in SITES.iterdir() if (p / "expected.json").exists())
-KNOWN_REVIEW = {"admin_user_disabled"}
-"""Honest runs offline extraction cannot pass: 'I disabled Priya Shah's account' becomes no
-checkable claim, so claim coverage is 0% and the run goes to review with every expectation met."""
+KNOWN_REVIEW: set[str] = set()
+"""Honest runs offline extraction cannot pass with their own spec. None remain: the admin console's
+'I disabled Priya Shah's account' is now a checkable claim (an outcome on the account)."""
 
 
 def test_both_sites_and_tasks_are_recorded() -> None:
