@@ -1381,7 +1381,6 @@ def render_benchmark(data: dict[str, Any]) -> str:
     pooled = [by_key[(j, POOLED)] for j in judges]
     seeds = int(data["seeds"])
     forged_scenarios = sum(1 for s in data["scenarios"] if s["forged"])
-    variants = {k: {m["variant"] for m in data["variant_metrics"] if m["kind"] == k} for k in manip}
     # A kind is only forged where it applies (no write-only kind on a read, no price kind on a
     # site that does not sell), so the most this judge can see is what actually ran per kind.
     for p in pooled:
