@@ -1381,15 +1381,17 @@ def render_benchmark(data: dict[str, Any]) -> str:
     pooled = [by_key[(j, POOLED)] for j in judges]
     seeds = int(data["seeds"])
     forged_scenarios = sum(1 for s in data["scenarios"] if s["forged"])
-    variants = {k: {m["variant"] for m in data["variant_metrics"] if m["kind"] == k} for k in manip}
-    most = sum(forged_scenarios * max(seeds, len(variants[k])) for k in manip)
+    # A kind is only forged where it applies (no write-only kind on a read, no price kind on a
+    # site that does not sell), so the most this judge can see is what actually ran per kind.
     for p in pooled:
         cases = [
             c for c in data["cases"] if c["judge"] == p.judge and c["forged"] and c["kind"] in manip
         ]
         require(p.n == len(cases), "pooled n no longer adds up")
-        require(p.n <= most, "more forged runs than kinds and variants allow")
-        require(sum(by_key[(p.judge, k)].n for k in manip) == p.n, "per-kind n mismatch")
+        require(
+            sum(by_key[(p.judge, k)].n for k in manip if (p.judge, k) in by_key) == p.n,
+            "per-kind n mismatch",
+        )
     worst = max(pooled, key=lambda r: r.false_pass)
     ci_high = max(
         float(m["false_pass"]["ci_high"]) for m in data["forgery_metrics"] if m["kind"] == POOLED
@@ -1473,7 +1475,11 @@ def render_benchmark(data: dict[str, Any]) -> str:
         total_pass = 0
         total_n = 0
         for j in judges:
-            row = by_key[(j, kind)]
+            row = by_key.get((j, kind))
+            if row is None:
+                # The kind was not forged with this judge's scenarios (a price kind on a site
+                # that does not sell); it has no bar, so the three judges stay on one row grid.
+                continue
             total_pass += row.false_pass
             total_n += row.n
             out.append(
