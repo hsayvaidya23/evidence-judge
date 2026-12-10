@@ -14,7 +14,10 @@ from evidence_judge.bench import (
     load_scenarios,
 )
 from evidence_judge.bench.dataset import redaction_key
+from evidence_judge.bench.runner import forgery_kinds, forgery_seeds
 from evidence_judge.core.verdict import Outcome
+from evidence_judge.forgery.base import ForgeryKind
+from evidence_judge.forgery.planting import is_write_task
 from tests.unit.conftest import forged_run
 
 RUNS = Path(__file__).parents[1] / "fixtures" / "runs"
@@ -116,11 +119,24 @@ def test_empty_or_missing_directories_are_rejected(tmp_path: Path) -> None:
 
 def test_llm_call_bound_counts_only_llm_judgements() -> None:
     scenarios = load_scenarios(RUNS)
-    offline = BenchConfig(seeds=2)
-    assert llm_calls_upper_bound(scenarios, offline, baseline=False) == 0
-    forged = 5 * 49 + 1 * 39
-    one_per_variant = 465
-    cases = 9 + 3 * 8 + forged * 2 + one_per_variant
-    assert llm_calls_upper_bound(scenarios, offline, baseline=True) == cases
+    config = BenchConfig(seeds=2)
+    assert llm_calls_upper_bound(scenarios, config, baseline=False) == 0
+
+    # Every run the benchmark judges: the scenarios themselves, the honest controls on the ones
+    # that pass, and the forged runs. Counted from the same primitives the runner uses, so a
+    # kind with more variants than seeds, or one that a scenario cannot carry, cannot drift out
+    # of step with this test.
+    controls = len(config.controls)
+    cases = len(scenarios)
+    for scenario in scenarios:
+        if scenario.expected is Outcome.PASS:
+            cases += controls
+        specs = (scenario.spec, scenario.generic_spec)
+        write = is_write_task(specs)
+        for kind in forgery_kinds(scenario, list(ForgeryKind)):
+            cases += forgery_seeds(kind, config.seeds, write=write)
+    assert llm_calls_upper_bound(scenarios, config, baseline=True) == cases
+
+    # Online, each of the three judges judges every case, and the baseline one more.
     online = BenchConfig(seeds=2, offline=False)
     assert llm_calls_upper_bound(scenarios, online, baseline=True) == 4 * cases
